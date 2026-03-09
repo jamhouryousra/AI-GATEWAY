@@ -1,0 +1,19 @@
+# requirements.txt - Dépendances du Projet 13
+# =============================================
+# Projet : Extracteur de Données de Formulaires
+# Python 3.8+
+
+# Interface web
+streamlit>=1.32.0
+
+# API OpenRouter — compatible OpenAI (accès Mistral et autres modèles)
+openai>=1.0.0
+
+# Lecture de fichiers PDF
+pypdf>=4.0.0
+
+# Validation de schéma JSON
+jsonschema>=4.21.0
+
+# Manipulation de données (statistiques Streamlit)
+pandas>=2.0.0

@@ -1,0 +1,28 @@
+FORMULAIRE DE DEMANDE D'INSCRIPTION — DONNÉES INVALIDES
+
+========================================
+INFORMATIONS PERSONNELLES
+========================================
+
+Nom complet : ??? ###UNKNOWN###
+
+Email : not-an-email@@broken..com
+
+Téléphone : 00000000000000000000
+
+Date de naissance : 99/99/9999
+
+Adresse : ////\\\\INVALID_ADDRESS////
+
+========================================
+REMARQUES
+========================================
+
+Ce formulaire contient des données entièrement corrompues :
+- Email invalide (double @, domaine cassé)
+- Téléphone invalide (trop long, que des zéros)
+- Date impossible (mois 99, jour 99)
+- Nom non identifiable
+- Adresse non exploitable
+
+Résultat attendu : statut = invalid

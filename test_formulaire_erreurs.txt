@@ -1,0 +1,13 @@
+FORMULAIRE DE TEST — ERREURS VOLONTAIRES
+
+Ce formulaire contient des données invalides pour tester la validation.
+
+Nom complet : LEROY Émile
+
+Email : leroy.emile[at]gmail -- adresse mal formatée intentionnellement
+
+Téléphone : 06-99-ABCD  <- numéro invalide
+
+Date de naissance : 32/15/1990  <- date impossible
+
+Adresse : Quelque part en France

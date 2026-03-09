@@ -1,0 +1,15 @@
+FICHE DE CANDIDATURE PROFESSIONNELLE
+
+Identité
+--------
+Nom : BERNARD
+Prénom : Thomas
+Date de naissance : 3 mars 1985
+
+Coordonnées
+-----------
+Email professionnel : thomas.bernard@entreprise.com
+Mobile : 07.89.12.34.56
+Adresse : 42 avenue de la République, 69003 Lyon
+
+Poste visé : Développeur IA Senior

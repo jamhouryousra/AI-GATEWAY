@@ -64,7 +64,12 @@ def validate_phone(phone):
     return True, ""
 
 
-def validate_extraction(extracted_data: dict, schema: dict) -> dict:
+def validate_extraction(
+    extracted_data: dict,
+    schema: dict,
+    confidence: dict | None = None,
+    confidence_threshold: float = 0.5,
+) -> dict:
     errors = []
     warnings = []
     missing_required = []
@@ -95,6 +100,13 @@ def validate_extraction(extracted_data: dict, schema: dict) -> dict:
             if not re.match(pattern, digits):
                 errors.append(f"{field}: valeur invalide: {value}")
 
+    # Check low confidence scores
+    if confidence:
+        for field, score in confidence.items():
+            value = extracted_data.get(field)
+            if value is not None and float(score) < confidence_threshold:
+                warnings.append(f"{field}: confiance faible ({score:.0%})")
+
     if errors:
         status = "invalid"
     elif missing_required:
@@ -102,10 +114,12 @@ def validate_extraction(extracted_data: dict, schema: dict) -> dict:
     else:
         status = "valid"
 
+    needs_review = bool(errors) or bool(missing_required) or bool(warnings)
+
     return {
         "status": status,
         "errors": errors,
         "warnings": warnings,
         "missing_required": missing_required,
-        "needs_review": bool(warnings),
+        "needs_review": needs_review,
     }

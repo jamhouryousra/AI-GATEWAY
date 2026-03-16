@@ -51,6 +51,8 @@ for _k, _v in {
     "extraction_id": None, "saved": False, "source_file": None,
     "upload_key": 0,
     "selected_model": MISTRAL_MODEL,
+    "cmp_results": None,
+    "cmp_filename": None,
 }.items():
     if _k not in st.session_state:
         st.session_state[_k] = _v
@@ -116,7 +118,6 @@ h1,h2,h3 { font-family:'Space Grotesk',sans-serif !important; }
 [data-testid="stTabs"] [role="tab"]:hover:not([aria-selected="true"]) {
     background:rgba(255,255,255,0.06) !important; color:var(--text) !important;
 }
-
 [data-testid="stButton"] > button {
     background:linear-gradient(135deg,var(--accent) 0%,#9333ea 100%) !important;
     color:white !important; border:none !important; border-radius:12px !important;
@@ -224,7 +225,7 @@ st.markdown("""
         FormAI Extractor
     </h1>
     <p style="font-size:18px;color:#94a3b8;max-width:560px;margin:0 auto 40px;font-weight:400;line-height:1.6;">
-        Pipeline <strong style="color:#a78bfa">ETL intelligent</strong> — 
+        Pipeline <strong style="color:#a78bfa">ETL intelligent</strong> —
         Uploadez un formulaire, l'IA extrait, valide et stocke automatiquement vos données.
     </p>
     <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
@@ -272,7 +273,12 @@ if stats["total"] > 0:
 # ─────────────────────────────────────────────
 # NAVIGATION TABS
 # ─────────────────────────────────────────────
-tab1, tab2, tab3 = st.tabs([" Nouvelle Extraction", "   Historique", "  Analytiques"])
+tab1, tab2, tab3, tab4 = st.tabs([
+    " Nouvelle Extraction",
+    "   Historique",
+    "  Analytiques",
+    "  Comparateur",
+])
 
 
 # ══════════════════════════════════════════════
@@ -299,7 +305,12 @@ with tab1:
             </p>
         </div>
         """, unsafe_allow_html=True)
-        uploaded_file = st.file_uploader("Glissez-déposez votre formulaire ici", type=["txt", "pdf"], label_visibility="collapsed", key=f"uploader_{st.session_state.upload_key}")
+        uploaded_file = st.file_uploader(
+            "Glissez-déposez votre formulaire ici",
+            type=["txt", "pdf"],
+            label_visibility="collapsed",
+            key=f"uploader_{st.session_state.upload_key}",
+        )
 
     with col_schema:
         st.markdown("""<div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);
@@ -358,7 +369,7 @@ with tab1:
 
         if st.button("⚡  Lancer le Pipeline ETL", type="primary", use_container_width=True):
             if not MISTRAL_API_KEY or MISTRAL_API_KEY.startswith("votre_"):
-                st.error("Clé API OpenRouter manquante — modifiez la ligne 8 de `app.py`")
+                st.error("Clé API OpenRouter manquante — ajoutez OPENROUTER_API_KEY dans votre fichier `.env`")
                 st.stop()
 
             with st.status("🔄  Pipeline en cours...", expanded=True) as pipeline_status:
@@ -397,7 +408,6 @@ with tab1:
                 )
                 pipeline_status.update(label="✅ Pipeline terminé !", state="complete", expanded=False)
 
-            # Save to session_state then rerun → stats bar at top will reflect new data
             st.session_state.extraction_result = extraction_result
             st.session_state.validation_result = validation_result
             st.session_state.extraction_id = extraction_id
@@ -405,7 +415,7 @@ with tab1:
             st.session_state.source_file = uploaded_file.name
             st.rerun()
 
-    # ── RESULTS — rendered from session_state after rerun ──
+    # ── RESULTS ──
     if st.session_state.extraction_result is not None:
         extraction_result = st.session_state.extraction_result
         validation_result = st.session_state.validation_result
@@ -653,13 +663,223 @@ with tab3:
         """, unsafe_allow_html=True)
 
 
+# ══════════════════════════════════════════════
+# ONGLET 4 — COMPARATEUR DE MODÈLES
+# ══════════════════════════════════════════════
+with tab4:
+    st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
+
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,rgba(124,58,237,0.06),rgba(6,182,212,0.04));
+        border:1px solid rgba(124,58,237,0.2);border-radius:24px;padding:28px;
+        backdrop-filter:blur(20px);margin-bottom:28px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            <span style="width:36px;height:36px;background:linear-gradient(135deg,#7c3aed,#06b6d4);
+                border-radius:10px;font-size:16px;display:flex;align-items:center;justify-content:center;">⚖️</span>
+            <h3 style="margin:0;font-family:'Space Grotesk';color:white;font-size:18px;">Comparateur de modèles</h3>
+        </div>
+        <p style="color:#64748b;font-size:13px;margin:0;">
+            Uploadez un formulaire, sélectionnez plusieurs modèles — les résultats et scores de confiance seront comparés côte à côte.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ── Upload
+    cmp_file = st.file_uploader(
+        "Formulaire à comparer",
+        type=["txt", "pdf"],
+        key="cmp_uploader",
+        label_visibility="collapsed",
+    )
+
+    # ── Model selector
+    st.markdown('<p style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;margin:16px 0 10px;">MODÈLES À COMPARER</p>', unsafe_allow_html=True)
+    model_cols = st.columns(len(AVAILABLE_LLM_MODELS))
+    selected_cmp_models = []
+    for i, model in enumerate(AVAILABLE_LLM_MODELS):
+        short = model.split("/")[-1]
+        with model_cols[i]:
+            if st.checkbox(short, value=(i < 2), key=f"cmp_model_{i}"):
+                selected_cmp_models.append(model)
+
+    if len(selected_cmp_models) < 2:
+        st.warning("⚠️ Sélectionnez au moins 2 modèles pour comparer.")
+
+    # ── Run comparison
+    if cmp_file is not None and len(selected_cmp_models) >= 2:
+        if st.button("⚡ Lancer la comparaison", type="primary", use_container_width=True, key="btn_compare"):
+            if not MISTRAL_API_KEY:
+                st.error("Clé API OpenRouter manquante dans le fichier .env")
+                st.stop()
+
+            cmp_results = {}
+            with st.status(f"🔄 Extraction avec {len(selected_cmp_models)} modèles...", expanded=True) as cmp_status:
+                for model in selected_cmp_models:
+                    short = model.split("/")[-1]
+                    st.write(f"🧠 **{short}** — extraction en cours...")
+                    try:
+                        cmp_file.seek(0)
+                        file_text = read_uploaded_file(cmp_file)
+                        result = extract_data(file_text, MISTRAL_API_KEY, model_name=model)
+                        validation = validate_extraction(
+                            extracted_data=result["extracted_data"],
+                            confidence=result["confidence"],
+                            schema=EXTRACTION_SCHEMA,
+                            confidence_threshold=CONFIDENCE_THRESHOLD,
+                        )
+                        cmp_results[model] = {"extraction": result, "validation": validation, "error": None}
+                        st.write(f"  ✅ {short} — OK")
+                    except Exception as e:
+                        cmp_results[model] = {"extraction": None, "validation": None, "error": str(e)}
+                        st.write(f"  ❌ {short} — Erreur : {e}")
+                cmp_status.update(label="✅ Comparaison terminée !", state="complete", expanded=False)
+
+            st.session_state["cmp_results"] = cmp_results
+            st.session_state["cmp_filename"] = cmp_file.name
+            st.rerun()
+
+    # ── Display results (always from session_state, safe after rerun)
+    if st.session_state.get("cmp_results"):
+        cmp_results = st.session_state["cmp_results"]
+        models_ok = [m for m, v in cmp_results.items() if v["error"] is None]
+
+        st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<p style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;margin-bottom:20px;">'
+            f'RÉSULTATS — {st.session_state.get("cmp_filename","")}</p>',
+            unsafe_allow_html=True,
+        )
+
+        if not models_ok:
+            st.error("Tous les modèles ont échoué.")
+        else:
+            # ── STATUS CARDS ROW
+            status_cols = st.columns(len(models_ok))
+            for i, model in enumerate(models_ok):
+                short = model.split("/")[-1]
+                val = cmp_results[model]["validation"]
+                sc = status_config(val["status"])
+                conf_vals = list(cmp_results[model]["extraction"]["confidence"].values())
+                avg = sum(conf_vals) / len(conf_vals) if conf_vals else 0.0
+                with status_cols[i]:
+                    st.markdown(
+                        f'<div style="background:linear-gradient(135deg,{sc["bg"]},rgba(0,0,0,0.2));'
+                        f'border:1px solid {sc["color"]}40;border-top:3px solid {sc["color"]};'
+                        f'border-radius:16px;padding:20px;text-align:center;backdrop-filter:blur(20px);margin-bottom:16px;">'
+                        f'<div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">{short}</div>'
+                        f'<div style="font-size:22px;font-weight:800;font-family:Space Grotesk,sans-serif;color:{sc["color"]};">{sc["icon"]} {sc["label"]}</div>'
+                        f'<div style="font-size:13px;color:#94a3b8;margin-top:6px;">Confiance moy. : <strong style="color:white;">{avg:.0%}</strong></div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+
+            # ── FIELD-BY-FIELD COMPARISON
+            st.markdown(
+                '<p style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;'
+                'color:#64748b;margin:8px 0 16px;">COMPARAISON CHAMP PAR CHAMP</p>',
+                unsafe_allow_html=True,
+            )
+
+            for field in EXTRACTION_SCHEMA.keys():
+                required = EXTRACTION_SCHEMA[field].get("required", False)
+                label_color = "#a78bfa" if required else "#64748b"
+                label_weight = "600" if required else "400"
+                req_badge = (
+                    '<span style="font-size:10px;background:rgba(124,58,237,0.15);'
+                    'color:#a78bfa;padding:2px 7px;border-radius:100px;margin-left:8px;">requis</span>'
+                    if required else ""
+                )
+                st.markdown(
+                    f'<div style="font-size:12px;color:{label_color};text-transform:uppercase;'
+                    f'letter-spacing:1px;margin:20px 0 10px;font-weight:{label_weight};">'
+                    f'{field}{req_badge}</div>',
+                    unsafe_allow_html=True,
+                )
+
+                # Collect data for this field across all models
+                field_data = []
+                for model in models_ok:
+                    ext = cmp_results[model]["extraction"]
+                    value = ext["extracted_data"].get(field)
+                    score = float(ext["confidence"].get(field, 0.0))
+                    field_data.append((model, value, score))
+
+                best_score = max(s for _, _, s in field_data) if field_data else 0.0
+
+                field_cols = st.columns(len(models_ok))
+                for i, (model, value, score) in enumerate(field_data):
+                    c_color = confidence_color(score)
+                    # Badge only when score > 0 to avoid all-zero ties
+                    is_best = (score == best_score) and (best_score > 0.0)
+                    bar_w = int(score * 100)
+                    border_color = "rgba(124,58,237,0.4)" if is_best else "rgba(255,255,255,0.06)"
+                    bg_color = "rgba(124,58,237,0.08)" if is_best else "rgba(255,255,255,0.02)"
+
+                    with field_cols[i]:
+                        # Badge rendered in its own separate call to avoid f-string HTML corruption
+                        if is_best:
+                            st.markdown(
+                                '<div style="text-align:right;margin-bottom:4px;">'
+                                '<span style="font-size:10px;background:linear-gradient(135deg,#7c3aed,#9333ea);'
+                                'color:white;padding:2px 10px;border-radius:100px;">⭐ Meilleur</span></div>',
+                                unsafe_allow_html=True,
+                            )
+
+                        if value:
+                            st.markdown(
+                                f'<div style="background:{bg_color};border:1px solid {border_color};border-radius:14px;padding:14px;">'
+                                f'<div style="font-size:14px;font-weight:600;color:white;font-family:Space Grotesk,sans-serif;'
+                                f'margin-bottom:10px;word-break:break-all;">{str(value)}</div>'
+                                f'<div style="display:flex;justify-content:space-between;margin-bottom:6px;">'
+                                f'<span style="font-size:11px;color:#64748b;">Confiance</span>'
+                                f'<span style="font-size:12px;font-weight:600;color:{c_color};">{score:.0%}</span></div>'
+                                f'<div style="background:rgba(255,255,255,0.05);border-radius:100px;height:4px;">'
+                                f'<div style="width:{bar_w}%;height:4px;background:{c_color};border-radius:100px;"></div></div>'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+                        else:
+                            st.markdown(
+                                f'<div style="background:{bg_color};border:1px solid {border_color};border-radius:14px;padding:14px;">'
+                                f'<div style="font-size:13px;color:#ef4444;margin-bottom:10px;">— non trouvé —</div>'
+                                f'<div style="display:flex;justify-content:space-between;margin-bottom:6px;">'
+                                f'<span style="font-size:11px;color:#64748b;">Confiance</span>'
+                                f'<span style="font-size:12px;font-weight:600;color:{c_color};">{score:.0%}</span></div>'
+                                f'<div style="background:rgba(255,255,255,0.05);border-radius:100px;height:4px;">'
+                                f'<div style="width:{bar_w}%;height:4px;background:{c_color};border-radius:100px;"></div></div>'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+
+            # ── GLOBAL CONFIDENCE CHART
+            st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
+            st.markdown(
+                '<p style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;'
+                'color:#64748b;margin-bottom:12px;">SCORE DE CONFIANCE GLOBAL PAR MODÈLE</p>',
+                unsafe_allow_html=True,
+            )
+            chart_data = {}
+            for model in models_ok:
+                short = model.split("/")[-1]
+                conf = cmp_results[model]["extraction"]["confidence"]
+                chart_data[short] = {f: round(float(v) * 100, 1) for f, v in conf.items()}
+            chart_df = pd.DataFrame(chart_data)
+            st.bar_chart(chart_df, use_container_width=True, height=280)
+
+            # ── RESET
+            st.markdown('<div style="height:8px;"></div>', unsafe_allow_html=True)
+            if st.button("🔄 Nouvelle comparaison", key="btn_cmp_reset"):
+                st.session_state["cmp_results"] = None
+                st.rerun()
+
+
 # ── FOOTER ──
 st.markdown("""
 <div style="text-align:center;padding:40px 20px 20px;font-size:12px;
     margin-top:40px;border-top:1px solid rgba(255,255,255,0.04);">
     <span style="color:#334155;">
-        FormAI Extractor · Master IA · Propulsé par 
-        <strong style="color:#7c3aed;">Mistral AI</strong> via 
+        FormAI Extractor · Master IA · Propulsé par
+        <strong style="color:#7c3aed;">Mistral AI</strong> via
         <strong style="color:#06b6d4;">OpenRouter</strong>
     </span>
 </div>

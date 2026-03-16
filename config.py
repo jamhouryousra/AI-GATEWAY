@@ -5,6 +5,14 @@
 # Modèle OpenRouter à utiliser (format : fournisseur/modèle)
 MISTRAL_MODEL = "mistralai/mistral-large"
 
+# Liste des modèles disponibles dans l'interface
+AVAILABLE_LLM_MODELS = [
+  "mistralai/mistral-large",
+  "mistralai/mistral-medium-3",
+  "openai/gpt-4o-mini",
+  "google/gemini-2.0-flash-001",
+]
+
 # Chemin de la base de données SQLite
 DB_PATH = "formulaires.db"
 

@@ -119,7 +119,7 @@ def build_schema_description(schema: dict) -> str:
 # APPEL À L'API MISTRAL
 # ──────────────────────────────────────────────────────────
 
-def extract_data(text: str, api_key: str) -> dict:
+def extract_data(text: str, api_key: str, model_name: str | None = None) -> dict:
     """
     Envoie le texte du formulaire à Mistral AI et retourne les données extraites.
 
@@ -144,20 +144,22 @@ def extract_data(text: str, api_key: str) -> dict:
         ValueError : Si la réponse de Mistral ne peut pas être parsée en JSON
         Exception  : Si l'API Mistral retourne une erreur
     """
+    model_to_use = model_name or MISTRAL_MODEL
+
     schema_desc = build_schema_description(EXTRACTION_SCHEMA)
     prompt = EXTRACTION_PROMPT_TEMPLATE.format(
         schema=schema_desc,
         texte_formulaire=text,
     )
 
-    logger.info("Envoi de la requête à OpenRouter (modèle : %s)...", MISTRAL_MODEL)
+    logger.info("Envoi de la requête à OpenRouter (modèle : %s)...", model_to_use)
 
     client = OpenAI(
         api_key=api_key,
         base_url=OPENROUTER_BASE_URL,
     )
     response = client.chat.completions.create(
-        model=MISTRAL_MODEL,
+        model=model_to_use,
         messages=[
             {
                 "role": "system",

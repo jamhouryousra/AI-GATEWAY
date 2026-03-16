@@ -16,7 +16,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from config import CONFIDENCE_THRESHOLD, EXTRACTION_SCHEMA
+from config import AVAILABLE_LLM_MODELS, CONFIDENCE_THRESHOLD, EXTRACTION_SCHEMA, MISTRAL_MODEL
 from database import (
     delete_extraction,
     get_all_extractions,
@@ -50,6 +50,7 @@ for _k, _v in {
     "extraction_result": None, "validation_result": None,
     "extraction_id": None, "saved": False, "source_file": None,
     "upload_key": 0,
+    "selected_model": MISTRAL_MODEL,
 }.items():
     if _k not in st.session_state:
         st.session_state[_k] = _v
@@ -227,10 +228,10 @@ st.markdown("""
         Uploadez un formulaire, l'IA extrait, valide et stocke automatiquement vos données.
     </p>
     <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
-        <span style="background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#a78bfa;">⚡ Extract</span>
-        <span style="background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#67e8f9;">🔍 Transform</span>
-        <span style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#6ee7b7;">💾 Load</span>
-        <span style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#fcd34d;">📊 Visualize</span>
+        <span style="background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#a78bfa;"> Extract</span>
+        <span style="background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#67e8f9;"> Transform</span>
+        <span style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#6ee7b7;"> Load</span>
+        <span style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:100px;padding:6px 14px;font-size:13px;color:#fcd34d;"> Visualize</span>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -271,7 +272,7 @@ if stats["total"] > 0:
 # ─────────────────────────────────────────────
 # NAVIGATION TABS
 # ─────────────────────────────────────────────
-tab1, tab2, tab3 = st.tabs(["⚡  Nouvelle Extraction", "  📚  Historique", "  📊  Analytiques"])
+tab1, tab2, tab3 = st.tabs([" Nouvelle Extraction", "   Historique", "  Analytiques"])
 
 
 # ══════════════════════════════════════════════
@@ -305,6 +306,12 @@ with tab1:
             border-radius:20px;padding:24px;backdrop-filter:blur(20px);">
             <p style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;margin:0 0 16px;">SCHÉMA ACTIF</p>
         """, unsafe_allow_html=True)
+        st.selectbox(
+            "Modele LLM",
+            options=AVAILABLE_LLM_MODELS,
+            key="selected_model",
+            help="Choisissez le modele OpenRouter utilise pour l'extraction.",
+        )
         for field, props in EXTRACTION_SCHEMA.items():
             required = props.get("required", False)
             dot = "#7c3aed" if required else "#334155"
@@ -364,7 +371,11 @@ with tab1:
 
                 st.write("🧠 **EXTRACT — Envoi à Mistral AI...**")
                 try:
-                    extraction_result = extract_data(file_content, MISTRAL_API_KEY)
+                    extraction_result = extract_data(
+                        file_content,
+                        MISTRAL_API_KEY,
+                        model_name=st.session_state.selected_model,
+                    )
                 except Exception as e:
                     st.error(f"Erreur API : {e}")
                     logger.error("Erreur Mistral", exc_info=True); st.stop()

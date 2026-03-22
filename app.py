@@ -283,7 +283,7 @@ with tab1:
         st.markdown("</div>", unsafe_allow_html=True)
 
     if uploaded_file is not None:
-        with st.expander("👁️  Prévisualisation", expanded=False):
+        with st.expander("  Prévisualisation", expanded=False):
             try:
                 preview_content = read_uploaded_file(uploaded_file)
                 char_count = len(preview_content)

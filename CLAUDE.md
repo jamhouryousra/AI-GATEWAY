@@ -5,7 +5,7 @@
 
 ---
 
-## 🎯 Vue d'ensemble du projet
+##  Vue d'ensemble du projet
 
 **Nom** : FormAI Extractor  
 **Type** : Pipeline ETL automatique — Extract → Transform → Load  
@@ -15,7 +15,7 @@ en utilisant des LLMs via OpenRouter, les valider, les stocker et les évaluer.
 
 ---
 
-## 🗂️ Architecture des fichiers
+##  Architecture des fichiers
 
 ```
 AI-GATEWAY/
@@ -35,7 +35,7 @@ AI-GATEWAY/
 
 ---
 
-## 🔑 Variables d'environnement
+##  Variables d'environnement
 
 | Variable           | Usage                          | Où la définir |
 |--------------------|--------------------------------|---------------|
@@ -60,7 +60,7 @@ Pour ajouter un modèle : ajouter son nom dans `AVAILABLE_LLM_MODELS` dans `conf
 
 ---
 
-## 🗃️ Base de données SQLite
+##  Base de données SQLite
 
 **Fichier** : `formulaires.db` (chemin dans `config.py::DB_PATH`)
 
@@ -92,24 +92,24 @@ Pour ajouter un modèle : ajouter son nom dans `AVAILABLE_LLM_MODELS` dans `conf
 
 ---
 
-## 🧠 Schéma d'extraction
+##  Schéma d'extraction
 
 Défini dans `config.py::EXTRACTION_SCHEMA`. Champs actuels :
 
 | Champ           | Requis | Format        |
 |-----------------|--------|---------------|
-| `nom_complet`   | ✅ Oui | Libre         |
-| `email`         | ✅ Oui | RFC 5322      |
-| `telephone`     | ❌ Non | 10 chiffres   |
-| `date_naissance`| ❌ Non | YYYY-MM-DD    |
-| `adresse`       | ❌ Non | Libre         |
+| `nom_complet`   | Oui | Libre         |
+| `email`         | Oui | RFC 5322      |
+| `telephone`     | Non | 10 chiffres   |
+| `date_naissance`| Non | YYYY-MM-DD    |
+| `adresse`       | Non | Libre         |
 
 Pour ajouter un champ → modifier `EXTRACTION_SCHEMA` dans `config.py`.
 Le prompt est auto-généré depuis ce schéma via `extract.py::build_schema_description()`.
 
 ---
 
-## 📊 Flux de données (pipeline ETL)
+##  Flux de données (pipeline ETL)
 
 ```
 Fichier uploadé (.txt / .pdf)
@@ -139,7 +139,7 @@ Fichier uploadé (.txt / .pdf)
 
 ---
 
-## 🖥️ Interface Streamlit — Tabs
+##  Interface Streamlit — Tabs
 
 | Tab | Nom | Contenu |
 |-----|-----|---------|
@@ -152,7 +152,7 @@ Fichier uploadé (.txt / .pdf)
 
 ---
 
-## ✅ Conventions de code
+##  Conventions de code
 
 ### Retour de `extract_data()` (extract.py)
 ```python
@@ -193,7 +193,7 @@ EvalReport(
 
 ---
 
-## 🎨 Style CSS (app.py)
+##  Style CSS (app.py)
 
 Le projet utilise un design **glassmorphism** dark avec :
 - Couleur principale : `#7c3aed` (violet)
@@ -206,7 +206,7 @@ Ne pas utiliser de composants Streamlit natifs pour les cartes — utiliser `st.
 
 ---
 
-## ⚠️ Règles importantes
+##  Règles importantes
 
 1. **Ne jamais modifier `EXTRACTION_SCHEMA` sans mettre à jour le prompt** dans `config.py::EXTRACTION_PROMPT_TEMPLATE`.
 2. **Toujours appeler `init_db()` et `init_monitoring_db()`** au démarrage de l'app.
@@ -218,7 +218,7 @@ Ne pas utiliser de composants Streamlit natifs pour les cartes — utiliser `st.
 
 ---
 
-## 🔧 Commandes utiles
+##  Commandes utiles
 
 ```bash
 # Activer l'environnement
@@ -238,11 +238,11 @@ python -c "import os; os.remove('formulaires.db')"
 
 ---
 
-## 🚧 Limites connues (scope négatif)
+##  Limites connues (scope négatif)
 
-- ❌ OCR d'images scannées
-- ❌ Formulaires > 3000 caractères (pas de chunking)
-- ❌ Déploiement cloud / authentification
-- ❌ GEval sans `pip install deepeval`
-- ❌ Coûts API exacts (estimations basées sur tarifs OpenRouter publics)
+-  OCR d'images scannées
+-  Formulaires > 3000 caractères (pas de chunking)
+-  Déploiement cloud / authentification
+-  GEval sans `pip install deepeval`
+-  Coûts API exacts (estimations basées sur tarifs OpenRouter publics)
 
